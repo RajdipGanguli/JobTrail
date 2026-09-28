@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-dotenv.config(); // Must be called before reading process.env!
+dotenv.config();
 
 import express from "express";
 import mongoose from "mongoose";
@@ -37,11 +37,9 @@ app.use(
 
 app.use(express.json());
 
-// Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/applications", applicationRoutes);
 
-// Health check
 app.get("/", (req, res) => {
   res.send("JobTrail API is running...");
 });
@@ -49,19 +47,17 @@ app.get("/", (req, res) => {
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI;
 
-console.log("Attempting to connect with URI:", MONGO_URI ? MONGO_URI.replace(/:([^:@]+)@/, ":****@") : "UNDEFINED");
-
 mongoose
   .connect(MONGO_URI, {
     serverSelectionTimeoutMS: 5000,
   })
   .then(() => {
-    console.log(">>> MongoDB Connected Successfully! <<<");
+    console.log("Connected to MongoDB");
     app.listen(PORT, () => {
-      console.log(`Backend server running on http://localhost:${PORT}`);
+      console.log(`Server running on port ${PORT}`);
     });
   })
   .catch((err) => {
-    console.error(">>> FATAL DB ERROR <<<:", err.message);
+    console.error("Database connection error:", err.message);
     process.exit(1);
   });

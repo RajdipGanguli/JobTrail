@@ -42,7 +42,6 @@ export default function Footer({ version = "v1.0.0" }) {
 
       <ShortcutsModal isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
-      {/* Docs Modal */}
       <InfoModal
         isOpen={docsOpen}
         onClose={() => setDocsOpen(false)}

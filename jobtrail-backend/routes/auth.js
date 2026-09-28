@@ -9,21 +9,17 @@ const createToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
 };
 
-// POST /api/auth/signup
 router.post("/signup", async (req, res) => {
   try {
-    console.log("--> Signup payload received:", req.body);
     const { name, email, password } = req.body;
 
     if (!name || !email || !password) {
-      console.log("--> Validation failed: Missing fields");
       return res.status(400).json({ message: "All fields are required" });
     }
 
     const cleanEmail = email.trim().toLowerCase();
     const existing = await User.findOne({ email: cleanEmail });
     if (existing) {
-      console.log("--> User already exists with email:", cleanEmail);
       return res.status(400).json({ message: "Email already registered" });
     }
 
@@ -36,12 +32,6 @@ router.post("/signup", async (req, res) => {
       password: hashedPassword,
     });
 
-    console.log("--> User created successfully:", user._id);
-
-    if (!process.env.JWT_SECRET) {
-      console.error("--> ERROR: JWT_SECRET is undefined in process.env!");
-    }
-
     const token = createToken(user._id);
 
     res.status(201).json({
@@ -49,27 +39,25 @@ router.post("/signup", async (req, res) => {
       user: { id: user._id, name: user.name, email: user.email },
     });
   } catch (err) {
-    console.error("--> Signup Catch Error:", err);
-    res.status(500).json({ message: "Could not register account", error: err.message });
+    console.error("Signup error:", err);
+    res.status(500).json({ message: "Could not register account" });
   }
 });
 
-// POST /api/auth/login
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    console.log("Login attempt received:", { email, password });
+    if (!email || !password) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
     if (!user) {
-      console.log("User not found in DB for email:", email);
       return res.status(400).json({ message: "Invalid credentials" });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
-    console.log("Password match result:", isMatch);
-
     if (!isMatch) {
       return res.status(400).json({ message: "Invalid credentials" });
     }

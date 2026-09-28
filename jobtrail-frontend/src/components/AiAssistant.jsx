@@ -101,12 +101,10 @@ export default function AiAssistant() {
     setInput("");
     setIsTyping(true);
 
-    // Check if an external LLM API key is configured
     const apiKey = import.meta.env.VITE_AI_API_KEY;
 
     if (apiKey) {
       try {
-        // Plug-in point for Gemini / Anthropic / OpenAI API
         const response = await fetch("https://api.openai.com/v1/chat/completions", {
           method: "POST",
           headers: {
@@ -133,11 +131,10 @@ export default function AiAssistant() {
         setIsTyping(false);
         return;
       } catch {
-        // Fallback to client simulated intelligence on network/key errors
+        // Fallback to built-in response generator
       }
     }
 
-    // Natural simulated delay for realistic feel
     setTimeout(() => {
       const replyText = generateAiReply(text);
       setMessages((prev) => [
@@ -166,9 +163,7 @@ export default function AiAssistant() {
 
   return (
     <>
-      {/* Floating Trigger Button */}
       <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
-        {/* Hover Tooltip */}
         {!isOpen && (
           <div className="hidden sm:block bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-xl shadow-lg border border-slate-800 opacity-90 pointer-events-none transition-opacity">
             Ask JobTrail AI ✨
@@ -188,7 +183,6 @@ export default function AiAssistant() {
         </button>
       </div>
 
-      {/* Glassmorphic Chat Window */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -198,7 +192,6 @@ export default function AiAssistant() {
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             className="fixed bottom-24 right-4 sm:right-6 z-50 w-96 h-[520px] max-w-[calc(100vw-2rem)] rounded-3xl backdrop-blur-2xl bg-white/95 shadow-2xl border border-slate-200/80 flex flex-col overflow-hidden"
           >
-            {/* Header */}
             <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-xs">
@@ -233,7 +226,6 @@ export default function AiAssistant() {
               </div>
             </div>
 
-            {/* Messages Scroll Area */}
             <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs sm:text-sm">
               {messages.map((msg) => {
                 const isUser = msg.role === "user";
@@ -256,7 +248,6 @@ export default function AiAssistant() {
                 );
               })}
 
-              {/* Typing Indicator */}
               {isTyping && (
                 <div className="flex items-center gap-1.5 bg-slate-100 p-3 rounded-2xl rounded-bl-xs w-20 border border-slate-200/60">
                   <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" />
@@ -267,7 +258,6 @@ export default function AiAssistant() {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Quick Action Suggestion Chips */}
             <div className="px-3 pt-2 pb-1 border-t border-slate-100/80 bg-slate-50/50 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
               {QUICK_ACTIONS.map((action, idx) => (
                 <button
@@ -281,7 +271,6 @@ export default function AiAssistant() {
               ))}
             </div>
 
-            {/* Input Bar */}
             <div className="p-3 bg-white border-t border-slate-100 shrink-0">
               <form
                 onSubmit={(e) => {
