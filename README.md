@@ -26,3 +26,12 @@ Track every job you apply to, from Wishlist to Offer. JobTrail replaces the job-
 cd jobtrail-backend
 npm install
 node server.js
+Runs on `http://localhost:5000`.
+
+### 2. Frontend Setup
+```bash
+cd jobtrail-frontend
+npm install
+npm run dev
+```
+Runs on `http://localhost:5173`.
