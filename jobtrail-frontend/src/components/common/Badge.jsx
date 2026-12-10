@@ -5,28 +5,22 @@ export default function Badge({
   className = "",
 }) {
   const variants = {
-    default: "bg-slate-100 text-slate-700 border-slate-200",
-    indigo: "bg-indigo-50 text-indigo-700 border-indigo-100",
-    emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    amber: "bg-amber-50 text-amber-700 border-amber-200",
-    rose: "bg-rose-50 text-rose-700 border-rose-200",
-    purple: "bg-purple-50 text-purple-700 border-purple-200",
-    blue: "bg-blue-50 text-blue-700 border-blue-200",
+    default: "bg-[#242529] text-cloud-muted border-cloud-border",
+    sunshine: "bg-sunshine text-graphite border-sunshine",
+    outline: "bg-transparent text-sunshine border-sunshine",
+    cloud: "bg-transparent text-cloud border-cloud/40",
   };
 
   const dotColors = {
-    default: "bg-slate-400",
-    indigo: "bg-indigo-500",
-    emerald: "bg-emerald-500",
-    amber: "bg-amber-500",
-    rose: "bg-rose-500",
-    purple: "bg-purple-500",
-    blue: "bg-blue-500",
+    default: "bg-cloud-muted",
+    sunshine: "bg-graphite",
+    outline: "bg-sunshine",
+    cloud: "bg-cloud",
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-[11px] uppercase tracking-[0.06em] font-medium border ${
         variants[variant] || variants.default
       } ${className}`}
     >

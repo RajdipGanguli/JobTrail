@@ -13,62 +13,70 @@ export default function Modal({
   maxWidth = "max-w-lg",
 }) {
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
 
     const onKeyDown = (e) => {
       if (e.key === "Escape") onClose();
     };
 
     document.addEventListener("keydown", onKeyDown);
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = "unset";
+      document.body.style.overflow = prevOverflow;
     };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+    >
       <div
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-graphite/75 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
       <div
-        className={`relative w-full ${maxWidth} bg-white rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden z-10 my-8 animate-in fade-in zoom-in-95 duration-200`}
+        className={`relative w-full ${maxWidth} bg-[#242529] text-cloud rounded-2xl shadow-2xl border border-cloud-border overflow-hidden z-10 my-8`}
       >
         {(title || Icon) && (
-          <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-start justify-between gap-4">
+          <div className="px-6 pt-6 pb-4 border-b border-cloud-border flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               {Icon && (
-                <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-                  <Icon className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-xl bg-graphite border border-cloud-border text-sunshine flex items-center justify-center shrink-0">
+                  <Icon className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
                 </div>
               )}
               <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="text-lg font-display font-semibold text-cloud tracking-[-0.02em]">
+                    {title}
+                  </h3>
                   {badge && (
-                    <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-100">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-sunshine border border-sunshine/40 px-2.5 py-0.5 rounded-full">
                       {badge}
                     </span>
                   )}
                 </div>
                 {subtitle && (
-                  <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
+                  <p className="text-xs text-cloud-muted mt-0.5">{subtitle}</p>
                 )}
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] -mr-2 -mt-1 text-cloud-muted hover:text-cloud hover:bg-graphite rounded-full inline-flex items-center justify-center transition-colors focus-sunshine cursor-pointer"
               aria-label="Close"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
         )}
@@ -76,7 +84,7 @@ export default function Modal({
         <div className="p-6">{children}</div>
 
         {footer && (
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+          <div className="px-6 py-4 bg-graphite border-t border-cloud-border flex items-center justify-between gap-4">
             {footer}
           </div>
         )}

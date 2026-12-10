@@ -1,37 +1,110 @@
 import { useState, useEffect, useRef } from "react";
-import {
-  Briefcase,
-  Calendar,
-  ExternalLink,
-  Plus,
-  Search,
-  Building2,
-  Clock,
-  CheckCircle2,
-  TrendingUp,
-  Edit2,
-  Trash2,
-  Sparkles,
-} from "lucide-react";
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { Plus, Search } from "lucide-react";
 
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import ApplicationCard from "../components/ApplicationCard";
 import ApplicationModal from "../components/ApplicationModal";
+import GrainOverlay from "../components/landing/GrainOverlay";
+import RollingText from "../components/landing/RollingText";
+import { useDeviceMotionPrefs } from "../hooks/useDeviceMotionPrefs";
 import api from "../api/axios";
 
-const STATUS_CONFIG = {
-  applied: { label: "Applied", bg: "bg-blue-50 text-blue-700 border-blue-200", dot: "bg-blue-500" },
-  assessment: { label: "Assessment", bg: "bg-amber-50 text-amber-700 border-amber-200", dot: "bg-amber-500" },
-  oa: { label: "Assessment", bg: "bg-amber-50 text-amber-700 border-amber-200", dot: "bg-amber-500" },
-  interview: { label: "Interview", bg: "bg-purple-50 text-purple-700 border-purple-200", dot: "bg-purple-500" },
-  offer: { label: "Offer", bg: "bg-emerald-50 text-emerald-700 border-emerald-200", dot: "bg-emerald-500" },
-  wishlist: { label: "Wishlist", bg: "bg-slate-100 text-slate-700 border-slate-200", dot: "bg-slate-400" },
-  rejected: { label: "Rejected", bg: "bg-rose-50 text-rose-700 border-rose-200", dot: "bg-rose-500" },
-};
+const FILTER_TABS = [
+  "All",
+  "Applied",
+  "Assessment",
+  "Interview",
+  "Offer",
+  "Wishlist",
+  "Rejected",
+];
 
-function getStatusBadge(status) {
-  const key = (status || "applied").toLowerCase();
-  return STATUS_CONFIG[key] || STATUS_CONFIG.applied;
+function StatIcon({ type }) {
+  if (type === "total") {
+    return (
+      <svg
+        viewBox="0 0 20 20"
+        fill="none"
+        className="w-5 h-5 text-cloud-muted"
+        aria-hidden="true"
+      >
+        <rect
+          x="3"
+          y="5.5"
+          width="14"
+          height="11"
+          rx="2"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M7 5.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.5"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+      </svg>
+    );
+  }
+  if (type === "interview") {
+    return (
+      <svg
+        viewBox="0 0 20 20"
+        fill="none"
+        className="w-5 h-5 text-cloud-muted"
+        aria-hidden="true"
+      >
+        <circle
+          cx="10"
+          cy="10"
+          r="7"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M10 6.5V10L12.5 11.5"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (type === "offer") {
+    return (
+      <svg
+        viewBox="0 0 20 20"
+        fill="none"
+        className="w-5 h-5 text-cloud-muted"
+        aria-hidden="true"
+      >
+        <path
+          d="M4.5 10.5L8 14L15.5 6"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      className="w-5 h-5 text-cloud-muted"
+      aria-hidden="true"
+    >
+      <path
+        d="M3 14.5L7.5 10L10.5 12.5L17 5.5M17 5.5H12.5M17 5.5V10"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 export default function ModernDashboard({
@@ -40,6 +113,7 @@ export default function ModernDashboard({
   onEdit,
   onDelete,
 }) {
+  const { prefersReducedMotion } = useDeviceMotionPrefs();
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [internalApps, setInternalApps] = useState([]);
@@ -97,6 +171,25 @@ export default function ModernDashboard({
     }
   };
 
+  const handleMoveStage = async (app, nextStatus) => {
+    if (propApps) return;
+    try {
+      const { data } = await api.put(`/applications/${app._id}`, {
+        companyName: app.companyName || app.company || "",
+        roleTitle: app.roleTitle || app.role || "",
+        jobPostingUrl: app.jobPostingUrl || app.jobUrl || "",
+        status: nextStatus,
+        source: app.source || "",
+        notes: app.notes || "",
+      });
+      setInternalApps((prev) =>
+        prev.map((item) => (item._id === app._id ? data : item))
+      );
+    } catch (err) {
+      console.error("Could not update application stage:", err);
+    }
+  };
+
   const handleSaveModal = async (form, id) => {
     try {
       if (id) {
@@ -115,36 +208,45 @@ export default function ModernDashboard({
     }
   };
 
+  const interviewCount = apps.filter(
+    (a) => (a.status || "").toLowerCase() === "interview"
+  ).length;
+  const offersCount = apps.filter(
+    (a) => (a.status || "").toLowerCase() === "offer"
+  ).length;
+  const responseRateNum = apps.length
+    ? Math.round(
+        (apps.filter((a) => (a.status || "").toLowerCase() !== "applied")
+          .length /
+          apps.length) *
+          100
+      )
+    : 0;
+
   const stats = [
     {
+      key: "total",
       label: "Total Applications",
       value: apps.length,
-      icon: Briefcase,
-      color: "bg-blue-50 text-blue-600",
+      highlight: false,
     },
     {
+      key: "interview",
       label: "In Interviews",
-      value: apps.filter((a) => (a.status || "").toLowerCase() === "interview").length,
-      icon: Clock,
-      color: "bg-purple-50 text-purple-600",
+      value: interviewCount,
+      highlight: false,
     },
     {
+      key: "offer",
       label: "Offers Received",
-      value: apps.filter((a) => (a.status || "").toLowerCase() === "offer").length,
-      icon: CheckCircle2,
-      color: "bg-emerald-50 text-emerald-600",
+      value: offersCount,
+      highlight: offersCount > 0,
     },
     {
+      key: "rate",
       label: "Response Rate",
-      value: apps.length
-        ? `${Math.round(
-            (apps.filter((a) => (a.status || "").toLowerCase() !== "applied").length /
-              apps.length) *
-              100
-          )}%`
-        : "0%",
-      icon: TrendingUp,
-      color: "bg-amber-50 text-amber-600",
+      value: `${responseRateNum}%`,
+      highlight: responseRateNum > 0,
     },
   ];
 
@@ -168,108 +270,140 @@ export default function ModernDashboard({
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50/50 flex flex-col justify-between">
+    <div className="min-h-screen bg-graphite text-cloud flex flex-col justify-between relative">
+      <GrainOverlay />
+
       <div>
         <Header
           quickStats={apps.length > 0 ? `${apps.length} Active` : "Pipeline Active"}
           onSearchClick={() => searchInputRef.current?.focus()}
         />
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+          {/* Page Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                Application Pipeline <Sparkles className="w-5 h-5 text-indigo-500" />
+              <h1 className="text-3xl sm:text-4xl font-display font-semibold text-cloud tracking-[-0.03em] leading-[1.05]">
+                Application Pipeline
               </h1>
-              <p className="text-sm text-slate-500 mt-1">
-                Manage your career pipeline, track stages, and monitor interview conversions.
+              <p className="text-sm sm:text-base text-cloud-muted mt-1.5">
+                Track stages, keep interview notes on each card, and review response rates.
               </p>
             </div>
+
             <button
+              type="button"
               onClick={handleAdd}
-              className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 rounded-xl shadow-sm shadow-indigo-200 transition-all hover:shadow hover:-translate-y-0.5 active:translate-y-0 text-sm cursor-pointer"
+              className="rolling-trigger h-12 px-6 rounded-full bg-sunshine text-graphite font-semibold text-sm hover:opacity-95 transition-opacity focus-sunshine inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
             >
-              <Plus className="w-4 h-4" /> New Application
+              <Plus className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <RollingText>New Application</RollingText>
             </button>
           </div>
 
+          {/* 4 Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {stats.map((stat) => (
               <div
-                key={stat.label}
-                className="bg-white/80 backdrop-blur-xs border border-slate-200/80 rounded-2xl p-5 shadow-xs hover:-translate-y-1 hover:shadow-lg hover:shadow-indigo-100/50 transition-all duration-300 ease-out flex items-center gap-4"
+                key={stat.key}
+                className="bg-[#242529] border border-cloud-border rounded-2xl p-5 flex items-start justify-between gap-4"
               >
-                <div className={`rounded-xl p-2.5 ${stat.color} shrink-0`}>
-                  <stat.icon className="w-5 h-5" />
-                </div>
                 <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-cloud-muted">
                     {stat.label}
                   </p>
-                  <p className="text-2xl font-bold text-slate-900 mt-0.5 tracking-tight">
+                  <p
+                    className={`text-3xl font-display font-semibold mt-2 tracking-[-0.02em] tabular-nums ${
+                      stat.highlight ? "text-sunshine" : "text-cloud"
+                    }`}
+                  >
                     {stat.value}
                   </p>
+                </div>
+                <div className="pt-0.5">
+                  <StatIcon type={stat.key} />
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="flex flex-col md:flex-row gap-3 items-center justify-between bg-white/80 backdrop-blur-xs p-2.5 rounded-2xl border border-slate-200/80 shadow-xs">
-            <div className="relative w-full md:w-80">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          {/* Filter & Search Bar */}
+          <div className="flex flex-col lg:flex-row gap-3 lg:items-center justify-between bg-[#242529] p-3 rounded-2xl border border-cloud-border">
+            <div className="relative w-full lg:w-80">
+              <Search
+                className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-cloud-muted pointer-events-none"
+                aria-hidden="true"
+              />
               <input
                 id="dashboard-search-input"
                 ref={searchInputRef}
                 type="text"
-                placeholder="Filter by role or company... (⌘K)"
+                placeholder="Filter by role or company..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200/70 rounded-xl pl-9 pr-4 py-2 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition-all"
+                className="w-full min-h-[44px] bg-graphite border border-cloud-border focus:border-sunshine rounded-full pl-10 pr-12 py-2 text-sm text-cloud placeholder:text-cloud-muted focus-sunshine transition-colors"
               />
+              <kbd className="hidden sm:inline-block absolute right-4 top-1/2 -translate-y-1/2 font-mono text-[11px] uppercase tracking-[0.06em] text-cloud-muted pointer-events-none">
+                ⌘K
+              </kbd>
             </div>
 
-            <div className="flex flex-wrap gap-1 p-1 bg-slate-100/80 rounded-xl border border-slate-200/60 w-full md:w-auto overflow-x-auto">
-              {["All", "Applied", "Assessment", "Interview", "Offer", "Wishlist", "Rejected"].map(
-                (status) => {
+            <LayoutGroup id="dashboard-filters">
+              <div
+                role="tablist"
+                aria-label="Filter applications by stage"
+                className="flex flex-wrap items-center gap-1 p-1 bg-graphite rounded-full border border-cloud-border w-full lg:w-auto overflow-x-auto no-scrollbar"
+              >
+                {FILTER_TABS.map((status) => {
                   const isActive = filter === status;
                   return (
                     <button
                       key={status}
                       type="button"
+                      role="tab"
+                      aria-selected={isActive}
                       onClick={() => setFilter(status)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                      className={`relative min-h-[38px] px-4 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap focus-sunshine cursor-pointer ${
                         isActive
-                          ? "bg-white text-slate-900 font-semibold shadow-xs"
-                          : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
+                          ? "text-graphite font-semibold"
+                          : "text-cloud-muted hover:text-cloud"
                       }`}
                     >
-                      {status}
+                      {isActive && (
+                        <motion.span
+                          layoutId="dashboard-filter-pill"
+                          transition={
+                            prefersReducedMotion
+                              ? { duration: 0.12 }
+                              : { type: "spring", stiffness: 380, damping: 32 }
+                          }
+                          className="absolute inset-0 bg-sunshine rounded-full"
+                        />
+                      )}
+                      <span className="relative z-10">{status}</span>
                     </button>
                   );
-                }
-              )}
-            </div>
+                })}
+              </div>
+            </LayoutGroup>
           </div>
 
+          {/* Empty State or Cards Grid */}
           {filteredApps.length === 0 ? (
-            <div className="text-center py-16 px-6 bg-white/80 backdrop-blur-xs border border-slate-200/80 rounded-3xl shadow-xs max-w-xl mx-auto my-6">
-              <div className="relative flex items-center justify-center w-20 h-20 mx-auto mb-5">
-                <span className="animate-ping absolute inline-flex h-16 w-16 rounded-full bg-indigo-400/25 opacity-75" />
-                <span className="absolute inline-flex h-16 w-16 rounded-full bg-indigo-50 border border-indigo-100/80 shadow-xs" />
-                <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-md shadow-indigo-200/60">
-                  <Briefcase className="w-6 h-6" />
-                </div>
+            <div className="text-center py-16 px-6 bg-[#242529] border border-dashed border-cloud-border rounded-2xl max-w-xl mx-auto my-6">
+              <div className="w-12 h-12 mx-auto mb-5 rounded-xl bg-graphite border border-cloud-border text-cloud-muted flex items-center justify-center">
+                <StatIcon type="total" />
               </div>
 
-              <h3 className="text-xl font-bold text-slate-900 tracking-tight">
+              <h3 className="text-xl font-display font-semibold text-cloud tracking-[-0.02em]">
                 {search || filter !== "All"
                   ? "No matching applications"
                   : "No applications found"}
               </h3>
-              <p className="text-sm text-slate-500 mt-2 max-w-md mx-auto leading-relaxed">
+              <p className="text-sm text-cloud-muted mt-2 max-w-md mx-auto leading-relaxed">
                 {search || filter !== "All"
-                  ? "We couldn't find any applications matching your active search or filters. Try adjusting your search query or reset your filters."
-                  : "Get started by adding your first job target to the pipeline and tracking your interview progress."}
+                  ? "No applications match the active search or stage filter. Clear your filters or add a new role."
+                  : "Add your first job application to track stages, notes, and follow-up dates."}
               </p>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -280,116 +414,38 @@ export default function ModernDashboard({
                       setSearch("");
                       setFilter("All");
                     }}
-                    className="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-medium px-4 py-2.5 rounded-xl transition-all text-sm cursor-pointer"
+                    className="rolling-trigger h-12 px-6 rounded-full border border-cloud-outline text-cloud hover:border-sunshine font-medium text-sm transition-colors focus-sunshine cursor-pointer inline-flex items-center justify-center"
                   >
-                    Clear Filters
+                    <RollingText>Clear filters</RollingText>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={handleAdd}
-                  className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 rounded-xl shadow-sm shadow-indigo-200 transition-all hover:shadow hover:-translate-y-0.5 active:translate-y-0 text-sm cursor-pointer"
+                  className="rolling-trigger h-12 px-6 rounded-full bg-sunshine text-graphite font-semibold text-sm hover:opacity-95 transition-opacity focus-sunshine inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" /> + Add Your First Application
+                  <Plus className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                  <RollingText>Add first application</RollingText>
                 </button>
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredApps.map((app) => {
-                const statusBadge = getStatusBadge(app.status);
-                const role = app.roleTitle || app.role || "Untitled Role";
-                const company = app.companyName || app.company || "Unknown Company";
-                const jobUrl = app.jobPostingUrl || app.jobUrl;
-
-                return (
-                  <div
-                    key={app._id || `${role}-${company}`}
-                    className="group bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:shadow-md hover:border-indigo-100 transition-all duration-200 flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <div>
-                          <h3 className="font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                            {role}
-                          </h3>
-                          <div className="flex items-center gap-1.5 text-sm text-slate-500 mt-0.5">
-                            <Building2 className="w-3.5 h-3.5" />
-                            <span>{company}</span>
-                          </div>
-                        </div>
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${statusBadge.bg}`}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${statusBadge.dot}`} />
-                          {statusBadge.label}
-                        </span>
-                      </div>
-
-                      {app.notes && (
-                        <p className="mt-2.5 text-xs text-slate-600 line-clamp-2 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100">
-                          {app.notes}
-                        </p>
-                      )}
-
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 mt-4">
-                        {app.location && (
-                          <span className="bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100 text-slate-500">
-                            {app.location}
-                          </span>
-                        )}
-                        {app.salary && (
-                          <span className="bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100 text-slate-500 font-medium">
-                            {app.salary}
-                          </span>
-                        )}
-                        <span className="flex items-center gap-1 ml-auto">
-                          <Calendar className="w-3 h-3" />
-                          {app.createdAt
-                            ? new Date(app.createdAt).toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric",
-                              })
-                            : "Recently"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
-                      {jobUrl ? (
-                        <a
-                          href={jobUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-700 font-medium"
-                        >
-                          Job Posting <ExternalLink className="w-3 h-3" />
-                        </a>
-                      ) : (
-                        <span className="text-slate-400 italic">No link attached</span>
-                      )}
-
-                      <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition">
-                        <button
-                          onClick={() => handleEdit(app)}
-                          className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition cursor-pointer"
-                          title="Edit Application"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(app._id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                          title="Delete Application"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <LayoutGroup id="dashboard-cards">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <AnimatePresence>
+                  {filteredApps.map((app) => (
+                    <ApplicationCard
+                      key={app._id || `${app.roleTitle || app.role}-${app.companyName || app.company}`}
+                      application={app}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                      onMoveStage={!propApps ? handleMoveStage : undefined}
+                      prefersReducedMotion={prefersReducedMotion}
+                    />
+                  ))}
+                </AnimatePresence>
+              </div>
+            </LayoutGroup>
           )}
         </main>
       </div>

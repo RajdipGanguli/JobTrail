@@ -1,25 +1,44 @@
 import { useState, useRef, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Send, X, Bot, RefreshCw, MessageSquare } from "lucide-react";
+import { Send, X, RefreshCw, MessageSquare } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useAsk } from "../hooks/useAsk";
+import { useDeviceMotionPrefs } from "../hooks/useDeviceMotionPrefs";
+import RollingText from "./landing/RollingText";
 
 const QUICK_ACTIONS = [
-  { label: "⚡ Draft Follow-up Email", prompt: "Help me write a concise post-interview thank you and follow-up email to the hiring manager." },
-  { label: "🎯 Mock Interview Tip", prompt: "Give me 3 top tips for answering 'Tell me about a time you resolved a difficult technical disagreement' using STAR framework." },
-  { label: "📊 Pipeline Status Check", prompt: "How should I structure and prioritize my current job search pipeline this week?" },
+  {
+    label: "Draft follow-up email",
+    prompt:
+      "Help me write a concise post-interview thank you and follow-up email to the hiring manager.",
+  },
+  {
+    label: "STAR interview tip",
+    prompt:
+      "Give me 3 top tips for answering 'Tell me about a time you resolved a difficult technical disagreement' using STAR framework.",
+  },
+  {
+    label: "Pipeline cadence",
+    prompt:
+      "How should I structure and prioritize my current job search pipeline this week?",
+  },
 ];
 
 export default function AiAssistant() {
   const { user } = useAuth();
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, closeAsk, toggleAsk, pillHandlesAsk } = useAsk();
+  const { prefersReducedMotion } = useDeviceMotionPrefs();
+  const location = useLocation();
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const msgCounterRef = useRef(1);
   const [messages, setMessages] = useState([
     {
       id: "welcome",
       role: "assistant",
-      text: "Hey there! I'm TrailBot, your career & interview copilot. I can help review resume bullets, draft interview follow-up emails, or optimize your application pipeline. What are you working on today?",
-      time: "Just now",
+      text: "Ask about follow-up emails, interview prep notes, or how to prioritize your applications this week.",
+      time: "Now",
     },
   ]);
 
@@ -28,22 +47,33 @@ export default function AiAssistant() {
 
   useEffect(() => {
     if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      messagesEndRef.current?.scrollIntoView?.({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
       inputRef.current?.focus();
     }
-  }, [isOpen, messages, isTyping]);
+  }, [isOpen, messages, isTyping, prefersReducedMotion]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && isOpen) {
+        closeAsk();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, closeAsk]);
 
   const generateAiReply = (query) => {
     const q = query.toLowerCase();
 
     if (q.includes("follow-up") || q.includes("thank you") || q.includes("email")) {
       return (
-        "Here is a high-converting post-interview follow-up template:\n\n" +
+        "Here is a concise post-interview follow-up template:\n\n" +
         "Subject: Thank you - [Role Title] Interview - [Your Name]\n\n" +
         "Hi [Interviewer Name],\n\n" +
-        "Thank you so much for your time today discussing the [Role Title] position. I really enjoyed learning about [specific project or challenge discussed, e.g., your distributed caching migration].\n\n" +
-        "Our conversation reinforced my excitement about joining [Company Name]. I'm confident my background in [mention your key strength] will help the team achieve [mention a target goal].\n\n" +
-        "Please let me know if you need any additional samples or references. Looking forward to the next steps!\n\n" +
+        "Thank you for your time today discussing the [Role Title] position. I enjoyed learning about [specific project or challenge discussed].\n\n" +
+        "Our conversation reinforced my interest in joining [Company Name]. Let me know if you need any additional work samples.\n\n" +
         "Best regards,\n" +
         (user?.name || "[Your Name]")
       );
@@ -51,50 +81,58 @@ export default function AiAssistant() {
 
     if (q.includes("star") || q.includes("interview tip") || q.includes("disagreement") || q.includes("question")) {
       return (
-        "Here is a proven formula using the STAR framework for behavioral rounds:\n\n" +
-        "1. Situation (15%): Set the scene briefly. Mention the team, project scope, and context.\n" +
-        "2. Task (15%): Identify the core conflict or architectural bottleneck you needed to resolve.\n" +
-        "3. Action (50%): Detail your specific steps—focus on data-driven reasoning, prototype benchmarks, and cross-functional consensus building rather than ego.\n" +
-        "4. Result (20%): Quantify the impact (e.g., 'reduced latency by 32%', 'delivered on schedule without rollbacks').\n\n" +
-        "💡 Pro Tip: Frame technical disagreements as collaborative experiments: 'Let's write a quick spike to measure both approaches with realistic load.'"
+        "STAR framework structure for behavioral rounds:\n\n" +
+        "1. Situation (15%): Set the scene briefly—team, scope, and constraints.\n" +
+        "2. Task (15%): Name the conflict or technical tradeoff.\n" +
+        "3. Action (50%): Detail the steps you took, benchmarks, and consensus.\n" +
+        "4. Result (20%): Quantify the outcome."
       );
     }
 
     if (q.includes("pipeline") || q.includes("status") || q.includes("prioritize")) {
       return (
-        "Here is an optimal weekly pipeline cadence:\n\n" +
-        "• Monday - Tuesday: High-velocity sourcing. Add 5-8 tailored applications in the 'Applied' column.\n" +
-        "• Wednesday: Follow up on any 'Applied' roles older than 7 business days.\n" +
-        "• Thursday: Deep prep for upcoming 'Assessment' and 'Interview' stages using card notes.\n" +
-        "• Friday: Pipeline retrospective. Review your response rate KPI and calibrate resume keywords.\n\n" +
-        "Keep at least 15-20 active targets across stages to maintain healthy momentum!"
+        "A steady weekly cadence:\n\n" +
+        "• Mon–Tue: Add tailored applications to Applied.\n" +
+        "• Wed: Follow up on Applied roles older than 7 days.\n" +
+        "• Thu: Review interview notes on each active card.\n" +
+        "• Fri: Check response rate across roles and sources."
       );
     }
 
     if (q.includes("salary") || q.includes("negotiat") || q.includes("compensation") || q.includes("offer")) {
       return (
-        "Key Salary Negotiation Principles:\n\n" +
-        "1. Never give an exact number first; provide a researched band with a high anchor.\n" +
-        "2. Total Compensation is multi-dimensional: base salary, sign-on bonus, equity vesting (cliff & cadence), remote stipends, and PTO.\n" +
-        "3. Leverage: If you have concurrent loops in 'Interview' or 'Offer' stages on JobTrail, respectfully communicate: 'I am currently in final stages with another company and want to make an informed comparison.'"
+        "Comparing offers:\n\n" +
+        "1. Line up base, sign-on bonus, and equity vesting side by side.\n" +
+        "2. Ask for written comp details before countering.\n" +
+        "3. Reference active timelines directly if you have concurrent loops."
       );
     }
 
     return (
-      `Great question regarding "${query}". Focus on quantifiable achievements rather than responsibilities, align your technical highlights with the company's core stack, and track each correspondence in your JobTrail notes.\n\n` +
-      "Would you like me to draft an email, prepare sample technical questions, or evaluate salary positioning for this role?"
+      `For "${query}", focus on specific outcomes, keep interviewer notes attached to the card, and log your next follow-up date.\n\n` +
+      "Ask if you want a follow-up email draft, STAR prep, or offer comparison checklist."
     );
+  };
+
+  const nextId = () => {
+    msgCounterRef.current += 1;
+    return `msg-${msgCounterRef.current}`;
   };
 
   const handleSend = async (textToSend) => {
     const text = (textToSend || input).trim();
     if (!text || isTyping) return;
 
+    const nowLabel = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
     const userMessage = {
-      id: Date.now().toString(),
+      id: nextId(),
       role: "user",
       text,
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      time: nowLabel,
     };
 
     setMessages((prev) => [...prev, userMessage]);
@@ -113,16 +151,19 @@ export default function AiAssistant() {
           },
           body: JSON.stringify({
             model: "gpt-3.5-turbo",
-            messages: [{ role: "system", content: "You are TrailBot, a helpful AI career copilot." }, { role: "user", content: text }],
+            messages: [
+              { role: "system", content: "You are a concise job application assistant." },
+              { role: "user", content: text },
+            ],
           }),
         });
         const data = await response.json();
         const replyText = data.choices?.[0]?.message?.content || generateAiReply(text);
-        
+
         setMessages((prev) => [
           ...prev,
           {
-            id: (Date.now() + 1).toString(),
+            id: nextId(),
             role: "assistant",
             text: replyText,
             time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -140,14 +181,14 @@ export default function AiAssistant() {
       setMessages((prev) => [
         ...prev,
         {
-          id: (Date.now() + 1).toString(),
+          id: nextId(),
           role: "assistant",
           text: replyText,
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
       setIsTyping(false);
-    }, 750);
+    }, 550);
   };
 
   const handleClearChat = () => {
@@ -155,54 +196,70 @@ export default function AiAssistant() {
       {
         id: "welcome-reset",
         role: "assistant",
-        text: "Chat cleared! How else can I help optimize your career pipeline today?",
-        time: "Just now",
+        text: "Conversation cleared. Ask about your applications, follow-ups, or interviews.",
+        time: "Now",
       },
     ]);
   };
 
+  const isSheetRoute = ["/login", "/signup", "/terms", "/privacy"].includes(
+    location.pathname
+  );
+  const showFloatingTrigger = !pillHandlesAsk && !isSheetRoute && !isOpen;
+
   return (
     <>
-      <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
-        {!isOpen && (
-          <div className="hidden sm:block bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-xl shadow-lg border border-slate-800 opacity-90 pointer-events-none transition-opacity">
-            Ask JobTrail AI ✨
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
-          aria-label={isOpen ? "Close AI Assistant" : "Open AI Assistant"}
-          className="relative p-[2px] rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 shadow-xl hover:shadow-indigo-500/25 hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
+      {showFloatingTrigger && (
+        <div
+          className="fixed right-6 z-40"
+          style={{ bottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
         >
-          <div className="bg-slate-950 text-white p-3.5 rounded-full flex items-center justify-center relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-25" />
-            {isOpen ? <X className="w-5 h-5 text-slate-200" /> : <Sparkles className="w-5 h-5 text-indigo-300" />}
-          </div>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={toggleAsk}
+            aria-label="Open Ask panel"
+            className="rolling-trigger h-12 px-6 rounded-full bg-graphite text-cloud border border-cloud-border hover:border-sunshine transition-colors inline-flex items-center gap-2.5 text-sm font-medium focus-sunshine cursor-pointer"
+          >
+            <MessageSquare className="w-4 h-4 text-cloud shrink-0" aria-hidden="true" />
+            <RollingText>Ask</RollingText>
+          </button>
+        </div>
+      )}
 
       <AnimatePresence>
         {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 25, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 25, scale: 0.95 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-24 right-4 sm:right-6 z-50 w-96 h-[520px] max-w-[calc(100vw-2rem)] rounded-3xl backdrop-blur-2xl bg-white/95 shadow-2xl border border-slate-200/80 flex flex-col overflow-hidden"
+          <motion.aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ask about your applications"
+            drag={!prefersReducedMotion ? "x" : false}
+            dragDirectionLock
+            dragConstraints={{ left: 0, right: 420 }}
+            dragElastic={{ left: 0, right: 0.25 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.x > 100 || info.velocity.x > 300) {
+                closeAsk();
+              }
+            }}
+            initial={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
+            animate={prefersReducedMotion ? { opacity: 1 } : { x: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
+            transition={{
+              duration: prefersReducedMotion ? 0.15 : 0.34,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="fixed top-0 right-0 bottom-0 z-50 w-full sm:w-[400px] bg-graphite-raised border-l border-cloud-border flex flex-col overflow-hidden text-cloud shadow-2xl will-change-transform"
           >
-            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+            <div className="px-5 py-4 bg-graphite border-b border-cloud-border flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-xs">
-                  <Bot className="w-4 h-4" />
-                </div>
+                <MessageSquare className="w-4 h-4 text-sunshine" aria-hidden="true" />
                 <div>
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="text-sm font-bold text-white leading-none">TrailBot AI</h3>
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1">Your career & interview copilot</p>
+                  <h2 className="text-sm font-display font-semibold text-cloud leading-none">
+                    Ask
+                  </h2>
+                  <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-cloud-muted mt-1">
+                    Drag right or Esc to close
+                  </p>
                 </div>
               </div>
 
@@ -211,22 +268,24 @@ export default function AiAssistant() {
                   type="button"
                   onClick={handleClearChat}
                   title="Clear conversation"
-                  className="p-1.5 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+                  aria-label="Clear conversation"
+                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-cloud-muted hover:text-cloud rounded-full hover:bg-graphite-surface transition-colors focus-sunshine cursor-pointer"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
+                  <RefreshCw className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
+                  onClick={closeAsk}
                   title="Close"
-                  className="p-1.5 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+                  aria-label="Close Ask panel"
+                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-cloud-muted hover:text-cloud rounded-full hover:bg-graphite-surface transition-colors focus-sunshine cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs sm:text-sm">
+            <div className="flex-1 p-4 overflow-y-auto space-y-3 text-sm">
               {messages.map((msg) => {
                 const isUser = msg.role === "user";
                 return (
@@ -235,69 +294,74 @@ export default function AiAssistant() {
                     className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
                   >
                     <div
-                      className={`max-w-[85%] p-3.5 leading-relaxed whitespace-pre-wrap ${
+                      className={`max-w-[85%] p-3.5 leading-relaxed whitespace-pre-wrap text-xs sm:text-sm ${
                         isUser
-                          ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-2xl rounded-br-xs shadow-xs"
-                          : "bg-slate-100/90 text-slate-800 rounded-2xl rounded-bl-xs border border-slate-200/60"
+                          ? "bg-sunshine text-graphite font-medium rounded-2xl rounded-br-sm"
+                          : "bg-graphite text-cloud rounded-2xl rounded-bl-sm border border-cloud-border"
                       }`}
                     >
                       {msg.text}
                     </div>
-                    <span className="text-[10px] text-slate-400 mt-1 px-1">{msg.time}</span>
+                    <span className="font-mono text-[10px] text-cloud-muted mt-1 px-1 tabular-nums">
+                      {msg.time}
+                    </span>
                   </div>
                 );
               })}
 
               {isTyping && (
-                <div className="flex items-center gap-1.5 bg-slate-100 p-3 rounded-2xl rounded-bl-xs w-20 border border-slate-200/60">
-                  <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" />
-                  <div className="w-2 h-2 rounded-full bg-purple-500 animate-bounce [animation-delay:0.2s]" />
-                  <div className="w-2 h-2 rounded-full bg-pink-500 animate-bounce [animation-delay:0.4s]" />
+                <div className="flex items-center gap-1.5 bg-graphite p-3 rounded-2xl rounded-bl-sm w-16 border border-cloud-border">
+                  <span className="w-1.5 h-1.5 rounded-full bg-cloud-muted animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-sunshine animate-pulse [animation-delay:0.15s]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-cloud-muted animate-pulse [animation-delay:0.3s]" />
                 </div>
               )}
               <div ref={messagesEndRef} />
             </div>
 
-            <div className="px-3 pt-2 pb-1 border-t border-slate-100/80 bg-slate-50/50 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+            <div className="px-3 py-2 border-t border-cloud-border bg-graphite flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
               {QUICK_ACTIONS.map((action, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleSend(action.prompt)}
-                  className="text-[11px] font-medium text-slate-600 hover:text-indigo-600 bg-white hover:bg-indigo-50/60 border border-slate-200/80 rounded-xl px-2.5 py-1 whitespace-nowrap transition-colors shadow-2xs cursor-pointer shrink-0"
+                  className="min-h-[36px] text-[11px] font-medium text-cloud-muted hover:text-cloud bg-graphite-raised border border-cloud-border hover:border-cloud-outline rounded-full px-3 py-1 whitespace-nowrap transition-colors focus-sunshine cursor-pointer shrink-0"
                 >
                   {action.label}
                 </button>
               ))}
             </div>
 
-            <div className="p-3 bg-white border-t border-slate-100 shrink-0">
+            <div
+              className="p-3 bg-graphite-raised border-t border-cloud-border shrink-0"
+              style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
+            >
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   handleSend();
                 }}
-                className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-2xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500 focus-within:bg-white transition-all"
+                className="flex items-center gap-2 bg-graphite border border-cloud-border rounded-full pl-4 pr-1.5 py-1.5 focus-within:border-sunshine transition-colors"
               >
-                <MessageSquare className="w-4 h-4 text-slate-400 shrink-0" />
                 <input
                   ref={inputRef}
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask anything about your job hunt..."
-                  className="w-full bg-transparent border-none text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none py-1"
+                  placeholder="Ask about your applications"
+                  className="w-full bg-transparent border-none text-sm text-cloud placeholder:text-cloud-muted focus:outline-none py-1"
                 />
                 <button
                   type="submit"
                   disabled={!input.trim() || isTyping}
-                  className="p-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:hover:bg-indigo-600 text-white transition-all cursor-pointer shrink-0"
+                  aria-label="Send message"
+                  className="min-w-[40px] min-h-[40px] rounded-full bg-sunshine text-graphite disabled:opacity-40 inline-flex items-center justify-center transition-opacity focus-sunshine cursor-pointer shrink-0"
                 >
-                  <Send className="w-3.5 h-3.5" />
+                  <Send className="w-4 h-4" />
                 </button>
               </form>
             </div>
-          </motion.div>
+          </motion.aside>
         )}
       </AnimatePresence>
     </>

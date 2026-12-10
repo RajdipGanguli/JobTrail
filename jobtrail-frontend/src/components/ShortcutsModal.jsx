@@ -1,31 +1,21 @@
-import { Keyboard, Command } from "lucide-react";
+import { Keyboard } from "lucide-react";
 import Modal from "./common/Modal";
 
 const SHORTCUTS = [
   {
     keys: ["⌘K", "Ctrl+K"],
-    title: "Global Search",
-    description: "Instantly focus search to filter pipeline by role, company, or tech stack",
-  },
-  {
-    keys: ["N"],
-    title: "New Application",
-    description: "Trigger the application creation modal from anywhere on the dashboard",
+    title: "Focus Search",
+    description: "Jump straight to the search input to filter by role or company.",
   },
   {
     keys: ["Esc"],
-    title: "Close Modal / Cancel",
-    description: "Dismiss any active modal, popover, or dropdown menu without saving",
-  },
-  {
-    keys: ["Tab"],
-    title: "Cycle Filters / Fields",
-    description: "Quickly navigate through pipeline stage pills and form inputs",
+    title: "Close Modal / Menu",
+    description: "Dismiss any open modal, dropdown, or the Ask drawer.",
   },
   {
     keys: ["Enter"],
-    title: "Submit / Save",
-    description: "Save application details, update status, or confirm actions",
+    title: "Submit Form",
+    description: "Save application details or send a message in Ask.",
   },
 ];
 
@@ -35,19 +25,23 @@ export default function ShortcutsModal({ isOpen, onClose }) {
       isOpen={isOpen}
       onClose={onClose}
       title="Keyboard Shortcuts"
-      subtitle="Speed up your pipeline management with keyboard-first navigation"
+      subtitle="Verified keyboard controls active across the dashboard"
       icon={Keyboard}
-      badge="Cheat Sheet"
+      badge="Shortcuts"
       maxWidth="max-w-lg"
       footer={
         <>
-          <span className="text-xs text-slate-400">
-            Press <kbd className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[11px]">Esc</kbd> anytime to exit
+          <span className="text-xs text-cloud-muted">
+            Press{" "}
+            <kbd className="font-mono bg-[#242529] px-1.5 py-0.5 rounded border border-cloud-border text-[11px] text-cloud">
+              Esc
+            </kbd>{" "}
+            to close
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-sm shadow-indigo-200 hover:shadow transition-all cursor-pointer"
+            className="h-12 px-6 rounded-full bg-sunshine text-graphite font-semibold text-sm hover:opacity-90 transition-opacity focus-sunshine cursor-pointer"
           >
             Got it
           </button>
@@ -55,24 +49,24 @@ export default function ShortcutsModal({ isOpen, onClose }) {
       }
     >
       <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
-        {SHORTCUTS.map((sc, idx) => (
+        {SHORTCUTS.map((sc) => (
           <div
-            key={idx}
-            className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100 hover:bg-indigo-50/50 hover:border-indigo-100 transition-colors gap-3"
+            key={sc.title}
+            className="flex items-center justify-between p-4 rounded-xl bg-graphite border border-cloud-border gap-4"
           >
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-slate-800">
+              <h4 className="text-sm font-display font-semibold text-cloud">
                 {sc.title}
               </h4>
-              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-normal">
+              <p className="text-xs text-cloud-muted mt-0.5 leading-normal">
                 {sc.description}
               </p>
             </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {sc.keys.map((key, keyIdx) => (
+            <div className="flex items-center gap-1.5 shrink-0">
+              {sc.keys.map((key) => (
                 <kbd
-                  key={keyIdx}
-                  className="font-mono text-xs font-semibold px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-slate-700 shadow-2xs"
+                  key={key}
+                  className="font-mono text-xs font-semibold px-2.5 py-1 bg-[#242529] border border-cloud-outline rounded-lg text-sunshine"
                 >
                   {key}
                 </kbd>

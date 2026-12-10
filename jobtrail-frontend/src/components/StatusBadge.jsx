@@ -1,19 +1,54 @@
+import { Bookmark, Send, Calendar, Check, ClipboardList, X } from "lucide-react";
+
 const CONFIG = {
-  wishlist: { label: "Wishlist", class: "bg-slate-100 text-slate-700 border-slate-200" },
-  applied: { label: "Applied", class: "bg-blue-50 text-blue-700 border-blue-200" },
-  oa: { label: "Online Assessment", class: "bg-amber-50 text-amber-700 border-amber-200" },
-  interview: { label: "Interview", class: "bg-purple-50 text-purple-700 border-purple-200" },
-  offer: { label: "Offer", class: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  rejected: { label: "Rejected", class: "bg-rose-50 text-rose-700 border-rose-200" },
+  wishlist: {
+    label: "Wishlist",
+    className: "bg-transparent text-cloud-muted border border-transparent px-0",
+    Icon: Bookmark,
+  },
+  applied: {
+    label: "Applied",
+    className: "bg-transparent text-cloud border border-cloud/40",
+    Icon: Send,
+  },
+  oa: {
+    label: "Assessment",
+    className: "bg-transparent text-sunshine border border-sunshine",
+    Icon: ClipboardList,
+  },
+  assessment: {
+    label: "Assessment",
+    className: "bg-transparent text-sunshine border border-sunshine",
+    Icon: ClipboardList,
+  },
+  interview: {
+    label: "Interview",
+    className: "bg-transparent text-sunshine border border-sunshine",
+    Icon: Calendar,
+  },
+  offer: {
+    label: "Offer",
+    className: "bg-sunshine text-graphite border border-sunshine",
+    Icon: Check,
+  },
+  rejected: {
+    label: "Rejected",
+    className: "bg-transparent text-cloud-muted border border-cloud-border",
+    Icon: X,
+  },
 };
 
 export default function StatusBadge({ status }) {
-  const item = CONFIG[status] || CONFIG.wishlist;
+  const key = (status || "applied").toLowerCase();
+  const item = CONFIG[key] || CONFIG.applied;
+  const { Icon } = item;
+
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${item.class}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-[11px] uppercase tracking-[0.06em] font-medium tabular-nums shrink-0 ${item.className}`}
     >
-      {item.label}
+      <Icon className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
+      <span>{item.label}</span>
     </span>
   );
 }

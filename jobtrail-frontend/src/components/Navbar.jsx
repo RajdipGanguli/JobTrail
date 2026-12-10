@@ -1,30 +1,27 @@
 import { useAuth } from "../context/AuthContext";
-import { LogOut, Compass } from "lucide-react";
+import { LogOut } from "lucide-react";
+import LogoWordmark from "./landing/LogoWordmark";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
 
   return (
-    <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200/80">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 bg-brand-600 text-white rounded-xl flex items-center justify-center shadow-sm">
-            <Compass size={20} />
-          </div>
-          <span className="font-bold text-slate-900 tracking-tight text-lg">JobTrail</span>
-        </div>
+    <nav className="sticky top-0 z-40 bg-graphite/92 backdrop-blur-md border-b border-cloud-border">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <LogoWordmark className="text-lg" />
 
         {user && (
           <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-slate-600 hidden sm:inline-block">
+            <span className="text-sm font-medium text-cloud-muted hidden sm:inline-block">
               {user.name}
             </span>
             <button
+              type="button"
               onClick={logout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 h-10 px-4 text-xs font-medium text-cloud border border-cloud-border hover:border-sunshine rounded-full transition-colors focus-sunshine cursor-pointer"
             >
-              <LogOut size={14} />
-              Logout
+              <LogOut size={14} aria-hidden="true" />
+              <span>Logout</span>
             </button>
           </div>
         )}
